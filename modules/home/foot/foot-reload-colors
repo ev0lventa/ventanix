@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+f="/home/vodka/.config/foot/colors.ini"
+get() { grep -m1 "^$1=" "$f" | cut -d= -f2; }
+rgb() { echo "rgb:${1:0:2}/${1:2:2}/${1:4:2}"; }
+
+ESC=$'\e'; ST=$'\e\\'
+seq=""
+for i in {0..7}; do
+  seq+="${ESC}]4;$i;$(rgb "$(get regular$i)")${ST}"
+  seq+="${ESC}]4;$((i+8));$(rgb "$(get bright$i)")${ST}"
+done
+seq+="${ESC}]10;$(rgb "$(get foreground)")${ST}"
+seq+="${ESC}]11;$(rgb "$(get background)")${ST}"
+
+for t in /dev/pts/[0-9]*; do
+  [ -w "$t" ] && printf '%s' "$seq" > "$t" 2>/dev/null
+done
+exit 0
