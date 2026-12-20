@@ -1,4 +1,5 @@
 { ... }: {
  networking.nftables.enable = true;
  networking.firewall.enable = true;
+ networking.firewall.checkReversePath = "loose";
 }

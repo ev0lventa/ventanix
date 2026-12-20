@@ -1,0 +1,12 @@
+* {
+    background: #141318;
+    foreground: #e5e1e9;
+    lightbg: #201f25;
+    border-color: #48454e;
+    blue: #c9beff;
+    red: #ffb4ab;
+    selected-normal-background: var(blue);
+    selected-normal-foreground: #31285f;
+    selected-active-foreground: var(selected-normal-foreground);
+    selected-urgent-foreground: #690005;
+}

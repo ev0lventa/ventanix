@@ -2,13 +2,15 @@
  environment.systemPackages = with pkgs; [
   vim
   git
+  age
+  sops
+  jq
   pavucontrol
   btop
   pfetch
-
-  
-
-
-  krita
+  dig
+  slurp
+  grim
+  wl-clipboard
  ]; 
 }

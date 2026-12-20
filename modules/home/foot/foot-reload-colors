@@ -1,18 +1,31 @@
-#!/usr/bin/env bash
-f="/home/vodka/.config/foot/colors.ini"
-get() { grep -m1 "^$1=" "$f" | cut -d= -f2; }
-rgb() { echo "rgb:${1:0:2}/${1:2:2}/${1:4:2}"; }
+set -eu
 
-ESC=$'\e'; ST=$'\e\\'
-seq=""
-for i in {0..7}; do
-  seq+="${ESC}]4;$i;$(rgb "$(get regular$i)")${ST}"
-  seq+="${ESC}]4;$((i+8));$(rgb "$(get bright$i)")${ST}"
-done
-seq+="${ESC}]10;$(rgb "$(get foreground)")${ST}"
-seq+="${ESC}]11;$(rgb "$(get background)")${ST}"
+declare -A colors
+while IFS='=' read -r name value || [[ -n $name ]]; do
+  if [[ $name && $value =~ ^[[:xdigit:]]{6}$ ]]; then
+    colors[$name]=$value
+  fi
+done < "$1"
 
-for t in /dev/pts/[0-9]*; do
-  [ -w "$t" ] && printf '%s' "$seq" > "$t" 2>/dev/null
+sequence=
+for index in {0..15}; do
+  if (( index < 8 )); then
+    name=regular$index
+  else
+    name=bright$((index - 8))
+  fi
+  printf -v sequence '%s\e]4;%d;#%s\e\\' "$sequence" "$index" "${colors[$name]}"
 done
-exit 0
+printf -v sequence '%s\e]10;#%s\e\\\e]11;#%s\e\\' "$sequence" "${colors[foreground]}" "${colors[background]}"
+
+# Linux reports the slave PTY number in fdinfo for each PTY master.
+for pid in $(pgrep -u "$UID" -x foot); do
+  for fdinfo in /proc/"$pid"/fdinfo/*; do
+    { while read -r field value; do
+        if [[ $field == tty-index: && $value =~ ^[0-9]+$ ]]; then
+          printf '%s' "$sequence" 2>/dev/null > "/dev/pts/$value" || true
+          break
+        fi
+      done < "$fdinfo"; } 2>/dev/null || true
+  done
+done

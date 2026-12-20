@@ -43,6 +43,7 @@ let
     rules =
       (map (p: "PROCESS-NAME,${p},DIRECT") cfg.bypassProcesses)
       ++ (map (d: "DOMAIN-SUFFIX,${d},DIRECT") cfg.bypassDomains)
+      ++ (map (c: "IP-CIDR,${c},DIRECT,no-resolve") cfg.bypassCidrs)
       ++ [
         "IP-CIDR,192.168.0.0/16,DIRECT,no-resolve"
         "IP-CIDR,10.0.0.0/8,DIRECT,no-resolve"
@@ -67,46 +68,56 @@ let
     fake_hwid = sys.argv[4]
 
     with open(secret_path) as f:
-        sub_url = f.read().strip()
-
-    proxies = []
-    try:
-        headers = {
-            "User-Agent": "clash.meta/1.19.24",
-            "x-hwid": fake_hwid,
-        }
-        req = urllib.request.Request(sub_url, headers=headers)
-        with urllib.request.urlopen(req, timeout=30) as resp:
-            sub_config = yaml.safe_load(resp.read())
-        proxies = sub_config.get("proxies", [])
-        print(f"Fetched subscription successfully ({len(proxies)} proxies)")
-    except Exception as e:
-        print(f"Subscription fetch failed: {e}", file=sys.stderr)
+        sub_urls = [
+            line.strip() for line in f
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
 
     provider_dir = os.path.join(os.path.dirname(output_path), "providers")
     os.makedirs(provider_dir, exist_ok=True)
-    cache_path = os.path.join(provider_dir, "proxy.yaml")
-    if proxies:
-        with open(cache_path, "w") as f:
-            yaml.dump({"proxies": proxies}, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
 
-    base_config = {
-        "proxy-providers": {
-            "proxy": {
-                "type": "http",
-                "url": sub_url,
-                "interval": 86400,
-                "path": "./providers/proxy.yaml",
-                "header": {
-                    "x-hwid": [fake_hwid],
-                    "User-Agent": ["clash.meta/1.19.24"],
-                },
-            }
-        }
+    headers = {
+        "User-Agent": "clash.meta/1.19.24",
+        "x-hwid": fake_hwid,
     }
+
+    providers = {}
+    for i, sub_url in enumerate(sub_urls, 1):
+        name = f"sub{i}"
+        cache_path = os.path.join(provider_dir, f"{name}.yaml")
+        try:
+            req = urllib.request.Request(sub_url, headers=headers)
+            with urllib.request.urlopen(req, timeout=30) as resp:
+                sub_config = yaml.safe_load(resp.read())
+            proxies = sub_config.get("proxies", [])
+            print(f"[{name}] fetched successfully ({len(proxies)} proxies)")
+            if proxies:
+                with open(cache_path, "w") as f:
+                    yaml.dump({"proxies": proxies}, f, default_flow_style=False, allow_unicode=True, sort_keys=False)
+        except Exception as e:
+            print(f"[{name}] fetch failed: {e}", file=sys.stderr)
+
+        providers[name] = {
+            "type": "http",
+            "url": sub_url,
+            "interval": 86400,
+            "path": f"./providers/{name}.yaml",
+            "header": {
+                "x-hwid": [fake_hwid],
+                "User-Agent": ["clash.meta/1.19.24"],
+            },
+            # Keep proxy names unique across subscriptions.
+            "override": {"additional-prefix": f"[{i}] "},
+        }
+
+    base_config = {"proxy-providers": providers}
 
     with open(override_path) as f:
         override = yaml.safe_load(f)
+
+    for group in override.get("proxy-groups", []):
+        if "use" in group:
+            group["use"] = list(providers.keys())
 
     for key in override:
         base_config[key] = override[key]
@@ -127,7 +138,7 @@ in
     subscriptionFile = lib.mkOption {
       type = lib.types.str;
       default = "/var/lib/mihomo-secrets/subscription-url";
-      description = "File with the subscription URL (outside /nix/store)";
+      description = "File with subscription URLs, one per line (outside /nix/store)";
     };
 
     mixedPort = lib.mkOption { type = lib.types.int; default = 7890; };
@@ -144,6 +155,12 @@ in
       type = lib.types.listOf lib.types.str;
       default = [ ];
       description = "Domains (with subdomains) whose traffic goes DIRECT (bypasses the VPN)";
+    };
+
+    bypassCidrs = lib.mkOption {
+      type = lib.types.listOf lib.types.str;
+      default = [ ];
+      description = "IP CIDR ranges whose traffic goes DIRECT (bypasses the VPN)";
     };
 
     fakeHwid = lib.mkOption {
@@ -182,6 +199,8 @@ in
         KillSignal = "SIGKILL";
 
         StateDirectory = "mihomo";
+        StateDirectoryMode = "0700";
+        UMask = "0077";
         WorkingDirectory = cfg.configDir;
 
         ExecStartPre = [
@@ -207,4 +226,4 @@ in
       '')
     ];
   };
-}  
+}

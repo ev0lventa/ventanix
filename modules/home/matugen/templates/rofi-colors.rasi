@@ -1,0 +1,12 @@
+* {
+    background: {{colors.surface.default.hex}};
+    foreground: {{colors.on_surface.default.hex}};
+    lightbg: {{colors.surface_container.default.hex}};
+    border-color: {{colors.outline_variant.default.hex}};
+    blue: {{colors.primary.default.hex}};
+    red: {{colors.error.default.hex}};
+    selected-normal-background: var(blue);
+    selected-normal-foreground: {{colors.on_primary.default.hex}};
+    selected-active-foreground: var(selected-normal-foreground);
+    selected-urgent-foreground: {{colors.on_error.default.hex}};
+}

@@ -1,6 +1,10 @@
 {
  inputs = {
   nixpkgs.url = "github:NixOs/nixpkgs/nixos-unstable";
+  sops-nix = {
+   url = "github:Mic92/sops-nix";
+   inputs.nixpkgs.follows = "nixpkgs";
+  };
   mango = {
    url = "github:mangowm/mango";
    inputs.nixpkgs.follows = "nixpkgs";
@@ -33,6 +37,7 @@
     system = "x86_64-linux";
     specialArgs = { inherit inputs user; };
     modules = [
+     inputs.sops-nix.nixosModules.sops
      nix-flatpak.nixosModules.nix-flatpak
      ./modules/nixos/flatpak.nix
      ./hosts/${hostname}

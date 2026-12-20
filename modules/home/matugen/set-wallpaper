@@ -1,0 +1,58 @@
+
+if [[ $# != 1 ]]; then
+  printf 'Usage: set-wallpaper IMAGE\n' >&2
+  exit 2
+fi
+
+if ! image=$(realpath -e -- "$1") || [[ ! -f $image || ! -r $image ]]; then
+  printf 'Cannot read wallpaper: %s\n' "$1" >&2
+  exit 2
+fi
+
+mkdir -p -- "$state_dir"
+exec 9>"$state_dir/lock"
+flock 9
+
+stage=$(mktemp -d -- "$state_dir/render.XXXXXXXX")
+trap 'rm -rf -- "$stage"' EXIT
+
+palettes=("$config_home/foot/colors.ini" "$config_home/waybar/colors.css"
+          "$config_home/zsh/accent" "$config_home/mango/colors.conf"
+          "$config_home/rofi/colors.rasi" "$discord_colors")
+for palette in "${palettes[@]}"; do
+  mkdir -p -- "$stage${palette%/*}"
+done
+
+# Reload Mango only after its staged palette reaches the live config directory.
+MATUGEN_DEFER_MANGO_RELOAD=1 matugen --config "$matugen_config" --prefix "$stage" \
+  --type scheme-smart --mode smart image --prefer less-saturation "$image"
+for palette in "${palettes[@]}"; do
+  if [[ ! -s $stage$palette ]]; then
+    printf 'Matugen did not generate %s\n' "$palette" >&2
+    exit 1
+  fi
+done
+
+cat "$system24" "$stage$discord_colors" > "$stage/system24.theme.css"
+awww img "$image"
+
+publish() {
+  local source=$1 destination=$2 temp
+  mkdir -p -- "${destination%/*}"
+  temp=$(mktemp -- "${destination}.XXXXXXXX")
+  if ! cat "$source" > "$temp" || ! mv -fT -- "$temp" "$destination"; then
+    rm -f -- "$temp"
+    return 1
+  fi
+}
+
+publish "$stage$config_home/foot/colors.ini" "$config_home/foot/colors.ini"
+publish "$stage$config_home/waybar/colors.css" "$config_home/waybar/colors.css"
+publish "$stage$config_home/zsh/accent" "$config_home/zsh/accent"
+publish "$stage$config_home/mango/colors.conf" "$config_home/mango/colors.conf"
+publish "$stage$config_home/rofi/colors.rasi" "$config_home/rofi/colors.rasi"
+publish "$stage/system24.theme.css" "$config_home/vesktop/themes/system24.theme.css"
+
+"$reload_foot" "$config_home/foot/colors.ini"
+pkill -USR2 -u "$(id -u)" -x 'waybar|[.]waybar-wrapped' || [[ $? == 1 ]]
+"$reload_mango"

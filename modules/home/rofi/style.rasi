@@ -1,0 +1,26 @@
+
+window {
+    width: 34em;
+    padding: 12px;
+    border: 1px;
+}
+
+mainbox {
+    spacing: 10px;
+}
+
+inputbar {
+    padding: 6px 8px;
+    background-color: var(lightbg);
+}
+
+listview {
+    lines: 8;
+    padding: 0;
+    border: 0;
+    scrollbar: false;
+}
+
+element {
+    padding: 4px 8px;
+}

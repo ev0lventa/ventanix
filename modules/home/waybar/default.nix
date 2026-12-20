@@ -1,4 +1,4 @@
-{ lib, pkgs, ... }:
+{ config, lib, pkgs, ... }:
 let
   output = "DP-2";
   screenWidth = 3440;  
@@ -32,7 +32,9 @@ in {
 
   programs.waybar = {
     enable = true;
-    style = builtins.readFile ./style.css;
+    style = ''
+      @import ${builtins.toJSON "${config.xdg.configHome}/waybar/colors.css"};
+    '' + builtins.readFile ./style.css;
 
     settings = [
       (bar // {
@@ -186,8 +188,8 @@ in {
   };
 
   home.activation.waybarColors = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
-    if [ ! -e "$HOME/.config/waybar/colors.css" ]; then
-      $DRY_RUN_CMD install -Dm644 ${./colors.css} "$HOME/.config/waybar/colors.css"
+    if [ ! -e ${lib.escapeShellArg "${config.xdg.configHome}/waybar/colors.css"} ]; then
+      $DRY_RUN_CMD install -Dm644 ${./colors.css} ${lib.escapeShellArg "${config.xdg.configHome}/waybar/colors.css"}
     fi
   '';
 }
