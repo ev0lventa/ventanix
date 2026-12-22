@@ -13,24 +13,20 @@
    url = "github:nix-community/home-manager";
    inputs.nixpkgs.follows = "nixpkgs";
   };
+  nvf = {
+   url = "github:NotAShelf/nvf";
+   inputs.nixpkgs.follows = "nixpkgs";
+  };
   zapret-lists = {
     url = "github:Snowy-Fluffy/zapret.cfgs";
     flake = false;
-  };
-  stud = {
-    url = "github:Studstrap/Stud";
-    inputs.nixpkgs.follows = "nixpkgs";
-  };
-  nix-wpe-webkit = {
-    url = "github:eval-exec/nix-wpe-webkit";
-    inputs.nixpkgs.follows = "nixpkgs";
   };
   nix-flatpak = { 
     url = "github:gmodena/nix-flatpak/?ref=latest";
   };
  };
 
- outputs = { self, nixpkgs, mango, home-manager, nix-flatpak, ... }@inputs:
+ outputs = { self, nixpkgs, mango, home-manager, ... }@inputs:
   let
    user = "venta";
    mkHost = hostname: nixpkgs.lib.nixosSystem {
@@ -38,8 +34,6 @@
     specialArgs = { inherit inputs user; };
     modules = [
      inputs.sops-nix.nixosModules.sops
-     nix-flatpak.nixosModules.nix-flatpak
-     ./modules/nixos/flatpak.nix
      ./hosts/${hostname}
      mango.nixosModules.mango
      home-manager.nixosModules.home-manager
@@ -61,6 +55,7 @@
   in {
    nixosConfigurations = {
     desktop = mkHost "desktop";
+    laptop = mkHost "laptop";
    };
   }; 
 }

@@ -1,20 +1,20 @@
-{ config, lib, pkgs, ... }:
+{ config, lib, osConfig, pkgs, ... }:
 let
+  laptop = osConfig.networking.hostName == "laptop";
   output = "DP-2";
   screenWidth = 3440;  
   barPercent = 60;   
 
-  sideMargin = (screenWidth * (100 - barPercent)) / 200;
+  sideMargin = if laptop then 10 else (screenWidth * (100 - barPercent)) / 200;
 
   dim = text: "<span alpha='55%'>${text}</span>";
 
   bar = {
     layer = "bottom";
     height = 24;
-    inherit output;
     margin-left = sideMargin;
     margin-right = sideMargin;
-  };
+  } // lib.optionalAttrs (!laptop) { inherit output; };
 
 
   unitStatus = unit: pkgs.writeShellScript "status-${unit}" ''
@@ -32,9 +32,22 @@ in {
 
   programs.waybar = {
     enable = true;
+    systemd = {
+      enable = true;
+      targets = [ "mango-session.target" ];
+    };
     style = ''
       @import ${builtins.toJSON "${config.xdg.configHome}/waybar/colors.css"};
-    '' + builtins.readFile ./style.css;
+    '' + builtins.readFile ./style.css + lib.optionalString laptop ''
+      #battery {
+        padding: 0 10px;
+      }
+
+      #battery.warning.discharging,
+      #battery.critical.discharging {
+        color: @error;
+      }
+    '';
 
     settings = [
       (bar // {
@@ -44,7 +57,7 @@ in {
 
         modules-left = [ "cpu" "memory" "temperature" ];
         modules-center = [ "clock" ];
-        modules-right = [ "custom/gpu-temp" "custom/gpu-mem" "custom/gpu-load" ];
+        modules-right = if laptop then [ "battery" ] else [ "custom/gpu-temp" "custom/gpu-mem" "custom/gpu-load" ];
 
         cpu = {
           interval = 2;
@@ -60,18 +73,31 @@ in {
 
         temperature = {
           interval = 2;
-          hwmon-path = "/sys/class/hwmon/hwmon1/temp1_input";
           critical-threshold = 80;
           format = "${dim "tmp"} {temperatureC} °C";
           format-critical = "${dim "tmp"} {temperatureC} °C";
-        };
+        } // (if laptop then {
+          hwmon-path-abs = "/sys/devices/platform/coretemp.0/hwmon";
+          input-filename = "temp1_input";
+        } else {
+          hwmon-path = "/sys/class/hwmon/hwmon1/temp1_input";
+        });
 
         clock = {
           locale = "C";
           format = "{:%a %d %b %H:%M}";
           tooltip-format = "{:%A, %d %B %Y}";
         };
-
+      } // (if laptop then {
+        battery = {
+          interval = 10;
+          weighted-average = true;
+          format = "${dim "bat"} {capacity}%";
+          format-charging = "${dim "chg"} {capacity}%";
+          format-plugged = "${dim "ac"} {capacity}%";
+          states = { warning = 20; critical = 10; };
+        };
+      } else {
         "custom/gpu-load" = {
           interval = 2;
           exec = "nvidia-smi --query-gpu=utilization.gpu --format=csv,noheader,nounits";
@@ -90,7 +116,7 @@ in {
           exec = "nvidia-smi --query-gpu=temperature.gpu --format=csv,noheader,nounits";
           format = "${dim "gtmp"} {} °C";
         };
-      })
+      }))
 
       (bar // {
         name = "bottom";

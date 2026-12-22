@@ -1,0 +1,21 @@
+palette=$1
+destination=$2
+
+accent=$(sed -n 's/^@define-color matugen_thunar_primary \(#[[:xdigit:]]\{6\}\);$/\1/p' "$palette")
+detail=$(sed -n 's/^@define-color matugen_thunar_on_primary \(#[[:xdigit:]]\{6\}\);$/\1/p' "$palette")
+if [[ ! $accent =~ ^#[[:xdigit:]]{6}$ || ! $detail =~ ^#[[:xdigit:]]{6}$ ]]; then
+  printf 'Invalid folder colors in %s\n' "$palette" >&2
+  exit 1
+fi
+
+# Papirus draws the back of the folder in a darker shade of the front.
+printf -v shade '#%02x%02x%02x' \
+  "$((16#${accent:1:2} * 3 / 4))" \
+  "$((16#${accent:3:2} * 3 / 4))" \
+  "$((16#${accent:5:2} * 3 / 4))"
+
+mkdir -p -- "$destination"
+for icon in "$papirus_folders"/*.svg; do
+  sed -e "s/#4877b1/$shade/g" -e "s/#5294e2/$accent/g" -e "s/#1d344f/$detail/g" \
+    "$icon" > "$destination/${icon##*/}"
+done

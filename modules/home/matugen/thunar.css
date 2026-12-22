@@ -1,0 +1,51 @@
+.thunar,
+.thunar .standard-view .view {
+    background-color: @matugen_thunar_surface;
+    color: @matugen_thunar_text;
+}
+
+.thunar menubar,
+.thunar menubar > menuitem,
+.thunar toolbar,
+.thunar toolbar button,
+.thunar .location-bar,
+.thunar menu,
+.thunar menuitem,
+.thunar statusbar,
+.thunar .sidebar,
+.thunar .sidebar .view {
+    background-color: @matugen_thunar_panel;
+    background-image: none;
+    color: @matugen_thunar_text;
+}
+
+.thunar entry {
+    background-color: @matugen_thunar_surface;
+    background-image: none;
+    border-color: alpha(@matugen_thunar_text, 0.22);
+    color: @matugen_thunar_text;
+    caret-color: @matugen_thunar_text;
+}
+
+.thunar entry:focus {
+    border-color: @matugen_thunar_primary;
+}
+
+.thunar toolbar button:hover,
+.thunar toolbar button:checked {
+    background-color: shade(@matugen_thunar_panel, 1.25);
+}
+
+.thunar toolbar button:disabled,
+.thunar menuitem:disabled {
+    color: alpha(@matugen_thunar_text, 0.48);
+}
+
+.thunar menuitem:hover,
+.thunar menuitem:selected,
+.thunar entry selection,
+.thunar .standard-view .view:selected,
+.thunar .sidebar .view:selected {
+    background-color: @matugen_thunar_primary;
+    color: @matugen_thunar_on_primary;
+}

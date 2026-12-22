@@ -1,5 +1,6 @@
 { pkgs, ... }: {
   programs.mango.enable = true;
+  programs.dconf.enable = true;
 
   environment.systemPackages = [ pkgs.wlr-randr ];
   xdg.portal = {

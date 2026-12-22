@@ -13,6 +13,7 @@ in {
       "${mod},q,killclient,"
       "${mod},e,spawn,${fileManager}"
       "${mod},r,spawn,${menu}"
+      "${mod}+SHIFT,v,spawn,clipboard-history"
       "${mod},m,reload_config,"
       "${mod}+SHIFT,e,quit,"
       "${mod},v,togglefloating,"

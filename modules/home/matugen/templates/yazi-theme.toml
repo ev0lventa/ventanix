@@ -1,0 +1,24 @@
+[app]
+overall = { fg = "{{colors.on_surface.default.hex}}" }
+
+[mgr]
+cwd = { fg = "{{colors.primary.default.hex}}" }
+border_style = { fg = "{{colors.outline.default.hex}}" }
+find_keyword = { fg = "{{colors.tertiary.default.hex}}", bold = true, italic = true, underline = true }
+find_position = { fg = "{{colors.primary.default.hex}}", bg = "reset", bold = true, italic = true }
+
+[indicator]
+parent = { fg = "{{colors.on_secondary_container.default.hex}}", bg = "{{colors.secondary_container.default.hex}}" }
+current = { fg = "{{colors.on_primary.default.hex}}", bg = "{{colors.primary.default.hex}}" }
+
+[tabs]
+active = { fg = "{{colors.on_primary.default.hex}}", bg = "{{colors.primary.default.hex}}", bold = true }
+inactive = { fg = "{{colors.on_surface_variant.default.hex}}", bg = "{{colors.surface_container.default.hex}}" }
+
+[mode]
+normal_main = { fg = "{{colors.on_primary.default.hex}}", bg = "{{colors.primary.default.hex}}", bold = true }
+normal_alt = { fg = "{{colors.primary.default.hex}}", bg = "{{colors.surface_container.default.hex}}" }
+select_main = { fg = "{{colors.on_tertiary.default.hex}}", bg = "{{colors.tertiary.default.hex}}", bold = true }
+select_alt = { fg = "{{colors.tertiary.default.hex}}", bg = "{{colors.surface_container.default.hex}}" }
+unset_main = { fg = "{{colors.on_error.default.hex}}", bg = "{{colors.error.default.hex}}", bold = true }
+unset_alt = { fg = "{{colors.error.default.hex}}", bg = "{{colors.surface_container.default.hex}}" }

@@ -6,7 +6,7 @@
   ../../modules/nixos/ly.nix
   ../../modules/nixos/nvidia.nix
   ../../modules/nixos/steam.nix 
-  #../../modules/nixos/stud.nix
+  inputs.nix-flatpak.nixosModules.nix-flatpak
   ../../modules/nixos/flatpak.nix
 
   ../../modules/nixos/base.nix
@@ -18,6 +18,11 @@
  ];
 
  networking.hostName = "desktop";
+
+ hardware.opentabletdriver.enable = true;
+ programs.gpu-screen-recorder.ui.enable = true;
+ programs.thunar.enable = true;
+
  sops = {
    defaultSopsFile = ../../secrets/personal.yaml;
    age.keyFile = "/var/lib/sops-nix/key.txt";
